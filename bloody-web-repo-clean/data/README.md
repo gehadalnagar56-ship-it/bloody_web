@@ -47,8 +47,10 @@ table is a change for the whole team.
    `ADMIN_PASSWORD`) and refreshes the demo accounts;
 4. applies the small additive migrations (new columns, indexes, the
    `Password_Reset_Codes` table);
-5. on PostgreSQL, imports the bundled dataset once, guarded by
-   `App_Migrations`.
+5. on PostgreSQL, imports the bundled dataset, guarded by `App_Migrations`.
+   If a seed transfer requires a `System_Admin` that is not configured yet,
+   transfer import is deferred; the remaining dataset rows are imported
+   idempotently and the migration stays pending.
 
 ## Rules for changing the schema
 

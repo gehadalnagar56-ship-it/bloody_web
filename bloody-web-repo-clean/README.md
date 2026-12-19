@@ -163,7 +163,8 @@ you set all five of these as unique Vercel Production Secrets:
 `HOSPITAL_ADMIN_PASSWORD`, and `SYSTEM_ADMIN_PASSWORD`. Use passwords of at
 least 16 characters, then redeploy. These accounts are created as approved
 `System_Admin` users, and password changes in the secrets are applied at
-startup. The built-in demo passwords are for local development only.
+startup. Without all five secrets, no Production admin login is created. The
+built-in demo passwords are for local development only.
 
 To enable password recovery, add these environment variables to Vercel
 Production and redeploy:
@@ -183,11 +184,12 @@ Password recovery returns an unavailable response until SMTP is configured.
 Vercel Preview deployments intentionally use their own temporary SQLite
 database, even if the Neon integration provides `DATABASE_URL` there. Preview
 data is not persistent and cannot modify Production data. A new PostgreSQL
-database starts with the admin account, blood types, and the bundled network
-dataset. Existing SQLite records are not copied automatically. Neon persists
-Production records across Vercel function restarts, while its free compute may
-scale to zero when idle. After deployment, verify that `/healthz` returns
-`{"ok": true}`.
+database starts with blood types and the bundled network dataset. Seed
+transfers that require a `System_Admin` are deferred until the admin password
+secrets above are configured. Existing SQLite records are not copied
+automatically. Neon persists Production records across Vercel function
+restarts, while its free compute may scale to zero when idle. After deployment,
+verify that `/healthz` returns `{"ok": true}`.
 
 ## Where the data comes from
 
@@ -195,9 +197,11 @@ Local development loads the sample network from
 `data/database/blood_bank_full.sql`. Production imports this bundled dataset
 into PostgreSQL once, without replacing the existing system-admin account or
 overwriting matching organizations, donors, or stock rows. Imported staff
-accounts remain pending approval and use `STAFF_PASSWORD`. This is a one-time
-seed import; it does not copy other records from a local SQLite database. The
-app applies additive SQLite migrations at startup.
+accounts remain pending approval and use `STAFF_PASSWORD`. If a seed transfer
+requires an unconfigured `System_Admin`, transfer import is deferred until the
+admin secrets are set. This is a one-time seed import; it does not copy other
+records from a local SQLite database. The app applies additive SQLite
+migrations at startup.
 
 The Egyptian institution records are sourced from the public Kaggle dataset
 `ahmedelamir/blood-donor-distribution`. Donor identities and phone numbers are
