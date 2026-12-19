@@ -4,6 +4,7 @@ Owner: the data part. Runs once at startup (see app.py) and turns an empty
 database into a usable one: tables, blood types, the bundled network
 dataset, the bootstrap admin accounts and the small additive migrations.
 """
+import logging
 import sqlite3
 from pathlib import Path
 
@@ -13,6 +14,34 @@ import config
 from data.db import _execute_script, _insert_id, get_db
 
 DATABASE_DIR = Path(__file__).resolve().parent / "database"
+logger = logging.getLogger(__name__)
+
+
+def _insert_many(connection, query, rows, column_count, returning=False):
+    rows = list(rows)
+    if not rows:
+        return []
+
+    placeholders = "(" + ", ".join("?" for _ in range(column_count)) + ")"
+    query = query.format(", ".join(placeholders for _ in rows))
+    parameters = tuple(value for row in rows for value in row)
+    cursor = connection.execute(query, parameters)
+    return cursor.fetchall() if returning else []
+
+
+def _existing_id_map(connection, table, id_column, key_column, keys):
+    keys = list(dict.fromkeys(keys))
+    if not keys:
+        return {}
+
+    placeholders = ", ".join("?" for _ in keys)
+    rows = connection.execute(
+        "SELECT {} AS id, {} AS value FROM {} WHERE {} IN ({})".format(
+            id_column, key_column, table, key_column, placeholders
+        ),
+        keys,
+    )
+    return {row["value"]: row["id"] for row in rows}
 
 
 def _sync_production_admin_accounts(connection, accounts):
@@ -271,96 +300,140 @@ def _import_full_dataset(connection):
             )
         )
 
-        bank_ids = {}
-        for bank in source.execute(
-            "SELECT bank_id, bank_name, city, address, phone FROM Banks"
-        ):
-            existing = connection.execute(
-                "SELECT bank_id FROM Banks WHERE bank_name = ? LIMIT 1",
-                (bank["bank_name"],),
-            ).fetchone()
-            if existing is None:
-                bank_id = _insert_id(
-                    connection,
-                    "INSERT INTO Banks (bank_name, city, address, phone) "
-                    "VALUES (?, ?, ?, ?)",
-                    (bank["bank_name"], bank["city"], bank["address"], bank["phone"]),
-                    "bank_id",
-                )
-            else:
-                bank_id = existing["bank_id"]
-            bank_ids[bank["bank_id"]] = bank_id
+        bank_rows = list(
+            source.execute(
+                "SELECT bank_id, bank_name, city, address, phone FROM Banks"
+            )
+        )
+        bank_ids_by_name = _existing_id_map(
+            connection,
+            "Banks",
+            "bank_id",
+            "bank_name",
+            [bank["bank_name"] for bank in bank_rows],
+        )
+        missing_banks = {}
+        for bank in bank_rows:
+            if bank["bank_name"] not in bank_ids_by_name:
+                missing_banks.setdefault(bank["bank_name"], bank)
+        inserted_banks = _insert_many(
+            connection,
+            "INSERT INTO Banks (bank_name, city, address, phone) "
+            "VALUES {} RETURNING bank_id, bank_name",
+            [
+                (bank["bank_name"], bank["city"], bank["address"], bank["phone"])
+                for bank in missing_banks.values()
+            ],
+            4,
+            returning=True,
+        )
+        bank_ids_by_name.update(
+            {row["bank_name"]: row["bank_id"] for row in inserted_banks}
+        )
+        bank_ids = {
+            bank["bank_id"]: bank_ids_by_name[bank["bank_name"]]
+            for bank in bank_rows
+        }
 
-        hospital_ids = {}
-        for hospital in source.execute(
-            "SELECT hospital_id, hospital_name, city, address, phone FROM Hospitals"
-        ):
-            existing = connection.execute(
-                "SELECT hospital_id FROM Hospitals WHERE hospital_name = ? LIMIT 1",
-                (hospital["hospital_name"],),
-            ).fetchone()
-            if existing is None:
-                hospital_id = _insert_id(
-                    connection,
-                    "INSERT INTO Hospitals "
-                    "(hospital_name, city, address, phone) VALUES (?, ?, ?, ?)",
-                    (
-                        hospital["hospital_name"],
-                        hospital["city"],
-                        hospital["address"],
-                        hospital["phone"],
-                    ),
-                    "hospital_id",
+        hospital_rows = list(
+            source.execute(
+                "SELECT hospital_id, hospital_name, city, address, phone FROM Hospitals"
+            )
+        )
+        hospital_ids_by_name = _existing_id_map(
+            connection,
+            "Hospitals",
+            "hospital_id",
+            "hospital_name",
+            [hospital["hospital_name"] for hospital in hospital_rows],
+        )
+        missing_hospitals = {}
+        for hospital in hospital_rows:
+            if hospital["hospital_name"] not in hospital_ids_by_name:
+                missing_hospitals.setdefault(hospital["hospital_name"], hospital)
+        inserted_hospitals = _insert_many(
+            connection,
+            "INSERT INTO Hospitals (hospital_name, city, address, phone) "
+            "VALUES {} RETURNING hospital_id, hospital_name",
+            [
+                (
+                    hospital["hospital_name"],
+                    hospital["city"],
+                    hospital["address"],
+                    hospital["phone"],
                 )
-            else:
-                hospital_id = existing["hospital_id"]
-            hospital_ids[hospital["hospital_id"]] = hospital_id
+                for hospital in missing_hospitals.values()
+            ],
+            4,
+            returning=True,
+        )
+        hospital_ids_by_name.update(
+            {row["hospital_name"]: row["hospital_id"] for row in inserted_hospitals}
+        )
+        hospital_ids = {
+            hospital["hospital_id"]: hospital_ids_by_name[hospital["hospital_name"]]
+            for hospital in hospital_rows
+        }
 
-        blood_type_ids = {}
-        for blood_type in source.execute(
-            "SELECT type_id, type_name FROM Blood_Types"
-        ):
-            existing = connection.execute(
-                "SELECT type_id FROM Blood_Types WHERE type_name = ? LIMIT 1",
-                (blood_type["type_name"],),
-            ).fetchone()
-            if existing is None:
-                type_id = _insert_id(
-                    connection,
-                    "INSERT INTO Blood_Types (type_name) VALUES (?)",
-                    (blood_type["type_name"],),
-                    "type_id",
-                )
-            else:
-                type_id = existing["type_id"]
-            blood_type_ids[blood_type["type_id"]] = type_id
+        blood_type_rows = list(
+            source.execute("SELECT type_id, type_name FROM Blood_Types")
+        )
+        blood_type_ids_by_name = _existing_id_map(
+            connection,
+            "Blood_Types",
+            "type_id",
+            "type_name",
+            [blood_type["type_name"] for blood_type in blood_type_rows],
+        )
+        missing_blood_types = {
+            blood_type["type_name"]: blood_type
+            for blood_type in blood_type_rows
+            if blood_type["type_name"] not in blood_type_ids_by_name
+        }
+        inserted_blood_types = _insert_many(
+            connection,
+            "INSERT INTO Blood_Types (type_name) VALUES {} "
+            "RETURNING type_id, type_name",
+            [(blood_type["type_name"],) for blood_type in missing_blood_types.values()],
+            1,
+            returning=True,
+        )
+        blood_type_ids_by_name.update(
+            {row["type_name"]: row["type_id"] for row in inserted_blood_types}
+        )
+        blood_type_ids = {
+            blood_type["type_id"]: blood_type_ids_by_name[blood_type["type_name"]]
+            for blood_type in blood_type_rows
+        }
 
         system_admin = connection.execute(
             "SELECT user_id FROM Users WHERE role = 'System_Admin' "
             "ORDER BY user_id LIMIT 1"
         ).fetchone()
-        if system_admin is None:
-            raise RuntimeError(
-                "Cannot import the production dataset without a system admin account."
-            )
-
         user_ids = {}
-        for user in source.execute(
-            """
-            SELECT user_id, bank_id, hospital_id, username, role,
-                   account_status, created_at
-            FROM Users
-            """
-        ):
+        user_rows = list(
+            source.execute(
+                """
+                SELECT user_id, bank_id, hospital_id, username, role,
+                       account_status, created_at
+                FROM Users
+                """
+            )
+        )
+        usernames = [
+            user["username"] for user in user_rows if user["role"] != "System_Admin"
+        ]
+        user_ids_by_username = _existing_id_map(
+            connection, "Users", "user_id", "username", usernames
+        )
+        missing_users = []
+        for user in user_rows:
             if user["role"] == "System_Admin":
-                user_ids[user["user_id"]] = system_admin["user_id"]
+                if system_admin is not None:
+                    user_ids[user["user_id"]] = system_admin["user_id"]
                 continue
 
-            existing = connection.execute(
-                "SELECT user_id FROM Users WHERE username = ? LIMIT 1",
-                (user["username"],),
-            ).fetchone()
-            if existing is None:
+            if user["username"] not in user_ids_by_username:
                 bank_id = bank_ids.get(user["bank_id"])
                 hospital_id = hospital_ids.get(user["hospital_id"])
                 if user["role"] == "Bank_Staff" and bank_id is None:
@@ -371,14 +444,7 @@ def _import_full_dataset(connection):
                     raise RuntimeError(
                         "A seeded hospital account references a missing hospital."
                     )
-                user_id = _insert_id(
-                    connection,
-                    """
-                    INSERT INTO Users
-                        (bank_id, hospital_id, username, password_hash,
-                         role, account_status, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """,
+                missing_users.append(
                     (
                         bank_id,
                         hospital_id,
@@ -387,12 +453,26 @@ def _import_full_dataset(connection):
                         user["role"],
                         user["account_status"],
                         user["created_at"],
-                    ),
-                    "user_id",
+                    )
                 )
-            else:
-                user_id = existing["user_id"]
-            user_ids[user["user_id"]] = user_id
+        inserted_users = _insert_many(
+            connection,
+            """
+            INSERT INTO Users
+                (bank_id, hospital_id, username, password_hash,
+                 role, account_status, created_at)
+            VALUES {} RETURNING user_id, username
+            """,
+            missing_users,
+            7,
+            returning=True,
+        )
+        user_ids_by_username.update(
+            {row["username"]: row["user_id"] for row in inserted_users}
+        )
+        for user in user_rows:
+            if user["role"] != "System_Admin":
+                user_ids[user["user_id"]] = user_ids_by_username[user["username"]]
 
         for donor in source.execute(
             "SELECT donor_name, phone FROM Donors"
@@ -415,38 +495,44 @@ def _import_full_dataset(connection):
                     (donor["donor_name"], donor["phone"]),
                 )
 
-        for stock in source.execute(
-            "SELECT bank_id, type_id, quantity FROM Bank_Stock"
-        ):
-            connection.execute(
-                """
-                INSERT INTO Bank_Stock (bank_id, type_id, quantity)
-                VALUES (?, ?, ?)
-                ON CONFLICT (bank_id, type_id) DO NOTHING
-                """,
-                (
-                    bank_ids[stock["bank_id"]],
-                    blood_type_ids[stock["type_id"]],
-                    stock["quantity"],
-                ),
+        bank_stock_rows = [
+            (
+                bank_ids[stock["bank_id"]],
+                blood_type_ids[stock["type_id"]],
+                stock["quantity"],
             )
-
-        for stock in source.execute(
-            "SELECT hospital_id, type_id, quantity FROM Hospital_Stock"
-        ):
-            connection.execute(
-                """
-                INSERT INTO Hospital_Stock (hospital_id, type_id, quantity)
-                VALUES (?, ?, ?)
-                ON CONFLICT (hospital_id, type_id) DO NOTHING
-                """,
-                (
-                    hospital_ids[stock["hospital_id"]],
-                    blood_type_ids[stock["type_id"]],
-                    stock["quantity"],
-                ),
+            for stock in source.execute(
+                "SELECT bank_id, type_id, quantity FROM Bank_Stock"
             )
+        ]
+        _insert_many(
+            connection,
+            "INSERT INTO Bank_Stock (bank_id, type_id, quantity) VALUES {} "
+            "ON CONFLICT (bank_id, type_id) DO NOTHING",
+            bank_stock_rows,
+            3,
+        )
 
+        hospital_stock_rows = [
+            (
+                hospital_ids[stock["hospital_id"]],
+                blood_type_ids[stock["type_id"]],
+                stock["quantity"],
+            )
+            for stock in source.execute(
+                "SELECT hospital_id, type_id, quantity FROM Hospital_Stock"
+            )
+        ]
+        _insert_many(
+            connection,
+            "INSERT INTO Hospital_Stock (hospital_id, type_id, quantity) VALUES {} "
+            "ON CONFLICT (hospital_id, type_id) DO NOTHING",
+            hospital_stock_rows,
+            3,
+        )
+
+        transfer_rows = []
+        skipped_transfers = 0
         for transfer in source.execute(
             """
             SELECT request_id, from_bank, to_bank, to_hospital, type_id,
@@ -454,30 +540,45 @@ def _import_full_dataset(connection):
             FROM Transfers
             """
         ):
-            connection.execute(
-                """
-                INSERT INTO Transfers
-                    (request_id, from_bank, to_bank, to_hospital, type_id,
-                     created_by, quantity, status, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+            created_by = user_ids.get(transfer["created_by"])
+            if created_by is None:
+                skipped_transfers += 1
+                continue
+            transfer_rows.append(
                 (
                     transfer["request_id"],
                     bank_ids[transfer["from_bank"]],
                     bank_ids.get(transfer["to_bank"]),
                     hospital_ids.get(transfer["to_hospital"]),
                     blood_type_ids[transfer["type_id"]],
-                    user_ids[transfer["created_by"]],
+                    created_by,
                     transfer["quantity"],
                     transfer["status"],
                     transfer["created_at"],
-                ),
+                )
             )
-
-        connection.execute(
-            "INSERT INTO App_Migrations (migration_key) VALUES (?)",
-            (migration_key,),
-        )
+        if skipped_transfers:
+            logger.warning(
+                "Deferred bundled transfer import for %s row(s) because their "
+                "creator account is not configured.",
+                skipped_transfers,
+            )
+        else:
+            _insert_many(
+                connection,
+                """
+                INSERT INTO Transfers
+                    (request_id, from_bank, to_bank, to_hospital, type_id,
+                     created_by, quantity, status, created_at)
+                VALUES {}
+                """,
+                transfer_rows,
+                9,
+            )
+            connection.execute(
+                "INSERT INTO App_Migrations (migration_key) VALUES (?)",
+                (migration_key,),
+            )
     finally:
         source.close()
 
