@@ -1,9 +1,4 @@
-"""Database connection layer.
-
-Owner: the data part. Every other part reaches the database through this
-module, so there is exactly one place that knows whether the project is
-running on SQLite (local) or PostgreSQL (deployed).
-"""
+"""Database connection layer."""
 import sqlite3
 
 import config
@@ -14,7 +9,6 @@ try:
 except ImportError:  # psycopg is only needed when DATABASE_URL is set
     psycopg = None
     dict_row = None
-
 
 class PostgresConnection:
     def __init__(self, connection):
@@ -40,7 +34,6 @@ class PostgresConnection:
     def close(self):
         self._connection.close()
 
-
 if psycopg is not None:
     DATABASE_ERRORS = (sqlite3.Error, psycopg.Error)
     DATABASE_INTEGRITY_ERRORS = (sqlite3.IntegrityError, psycopg.IntegrityError)
@@ -48,20 +41,12 @@ else:
     DATABASE_ERRORS = (sqlite3.Error,)
     DATABASE_INTEGRITY_ERRORS = (sqlite3.IntegrityError,)
 
-
 def get_db():
     """Open one database connection. Callers close it when they are done."""
     if config.IS_POSTGRES:
         if psycopg is None:
-            raise RuntimeError(
-                "DATABASE_URL is set but psycopg is not installed. "
-                "Run: pip install -r requirements.txt"
-            )
-        connection = psycopg.connect(
-            config.DATABASE_URL,
-            row_factory=dict_row,
-            connect_timeout=10,
-        )
+            raise RuntimeError("DATABASE_URL is set but psycopg is not installed. " "Run: pip install -r requirements.txt")
+        connection = psycopg.connect(config.DATABASE_URL, row_factory=dict_row, connect_timeout=10,)
         return PostgresConnection(connection)
 
     config.DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -69,7 +54,6 @@ def get_db():
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
-
 
 def _execute_script(connection, script):
     if config.IS_POSTGRES:
@@ -79,13 +63,8 @@ def _execute_script(connection, script):
     else:
         connection.executescript(script)
 
-
 def _insert_id(connection, query, parameters, id_column):
     if config.IS_POSTGRES:
-        row = connection.execute(
-            "{} RETURNING {}".format(query.rstrip().rstrip(";"), id_column),
-            parameters,
-        ).fetchone()
+        row = connection.execute("{} RETURNING {}".format(query.rstrip().rstrip(";"), id_column), parameters,).fetchone()
         return row[id_column]
     return connection.execute(query, parameters).lastrowid
-

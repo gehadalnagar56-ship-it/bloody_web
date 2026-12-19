@@ -1,7 +1,14 @@
-var loginView = document.getElementById("loginView");
-var registerView = document.getElementById("registerView");
-var forgotView = document.getElementById("forgotView");
-var accountType = "hospital";
+function readJson(fallbackMessage) {
+  return function (response) {
+    return response.json().then(function (body) {
+      if (!response.ok) throw new Error(body.message || fallbackMessage);
+      return body;
+    });
+  };
+}
+
+var loginView = document.getElementById("loginView"); var registerView = document.getElementById("registerView");
+var forgotView = document.getElementById("forgotView"); var accountType = "hospital";
 function showPage(pageName) {
   var oldPage = loginView;
   if (!registerView.hidden) {
@@ -10,15 +17,9 @@ function showPage(pageName) {
   if (!forgotView.hidden) {
     oldPage = forgotView;
   }
-  if (oldPage.id == "loginView" && pageName == "login") {
-    return;
-  }
-  if (oldPage.id == "registerView" && pageName == "register") {
-    return;
-  }
-  if (oldPage.id == "forgotView" && pageName == "forgot") {
-    return;
-  }
+  if (oldPage.id == "loginView" && pageName == "login") { return; }
+  if (oldPage.id == "registerView" && pageName == "register") { return; }
+  if (oldPage.id == "forgotView" && pageName == "forgot") { return; }
   oldPage.classList.add("page-leaving");
   setTimeout(function () {
     loginView.hidden = true;
@@ -51,15 +52,10 @@ function setError(input, message, errorElement) {
     input.parentElement.classList.remove("invalid");
   } else {
     input.parentElement.classList.add("invalid");
-  }
-}
+  } }
 function validEmail(email) {
-  if (email == "") {
-    return "Enter your email address.";
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return "Enter a valid email address.";
-  }
+  if (email == "") { return "Enter your email address."; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { return "Enter a valid email address."; }
   return "";
 }
 var tabs = document.querySelectorAll(".tab");
@@ -74,19 +70,14 @@ for (var i = 0; i < tabs.length; i++) {
     accountType = this.getAttribute("data-type");
   };
 }
-var loginForm = document.getElementById("loginForm");
-var email = document.getElementById("email");
-var password = document.getElementById("password");
-var remember = document.getElementById("remember");
+var loginForm = document.getElementById("loginForm"); var email = document.getElementById("email");
+var password = document.getElementById("password"); var remember = document.getElementById("remember");
 
-var emailError = document.getElementById("emailError");
-var passwordError = document.getElementById("passwordError");
+var emailError = document.getElementById("emailError"); var passwordError = document.getElementById("passwordError");
 loginForm.onsubmit = function (event) {
   event.preventDefault();
-  var emailText = email.value.trim();
-  var passwordText = password.value;
-  var emailMessage = emailText == "" ? "Enter your username or email address." : "";
-  var passwordMessage = "";
+  var emailText = email.value.trim(); var passwordText = password.value;
+  var emailMessage = emailText == "" ? "Enter your username or email address." : ""; var passwordMessage = "";
   if (passwordText == "") {
     passwordMessage = "Enter your password.";
   } else if (passwordText.length < 6) {
@@ -94,9 +85,7 @@ loginForm.onsubmit = function (event) {
   }
   setError(email, emailMessage, emailError);
   setError(password, passwordMessage, passwordError);
-  if (emailMessage != "" || passwordMessage != "") {
-    return;
-  }
+  if (emailMessage != "" || passwordMessage != "") { return; }
   if (remember.checked) {
     localStorage.setItem("bloodnet_email", emailText);
     localStorage.setItem("bloodnet_type", accountType);
@@ -105,22 +94,8 @@ loginForm.onsubmit = function (event) {
     localStorage.removeItem("bloodnet_type");
   }
   fetch("/api/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      username: emailText,
-      password: passwordText,
-      accountRole: accountType
-    }).toString()
-  })
-    .then(function (response) {
-      return response.json().then(function (body) {
-        if (!response.ok) {
-          throw new Error(body.message || "Login failed.");
-        }
-        return body;
-      });
-    })
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({
+      username: emailText, password: passwordText, accountRole: accountType }).toString() }) .then(readJson("Login failed."))
     .then(function (body) {
       showToast("Logged in successfully");
       setTimeout(function () {
@@ -145,8 +120,7 @@ document.getElementById("togglePassword").onclick = function () {
   } else {
     password.type = "password";
     icon.className = "fa-solid fa-eye-slash";
-  }
-};
+  } };
 document.getElementById("createAccount").onclick = function () {
   var nameInput = document.getElementById("name");
   if (accountType == "hospital") {
@@ -176,20 +150,14 @@ document.getElementById("backToLoginFromForgot").onclick = function () {
   showPage("login");
   window.location.hash = "login";
 };
-var forgotRequestForm = document.getElementById("forgotRequestForm");
-var forgotCodeStep = document.getElementById("forgotCodeStep");
-var forgotResetForm = document.getElementById("forgotResetForm");
-var forgotEmail = document.getElementById("forgotEmail");
-var forgotEmailError = document.getElementById("forgotEmailError");
-var forgotSubtitle = document.getElementById("forgotSubtitle");
-var forgotNotice = document.getElementById("forgotNotice");
-var resetCode = document.getElementById("resetCode");
-var resetCodeError = document.getElementById("resetCodeError");
-var newPassword = document.getElementById("newPassword");
+var forgotRequestForm = document.getElementById("forgotRequestForm"); var forgotCodeStep = document.getElementById("forgotCodeStep");
+var forgotResetForm = document.getElementById("forgotResetForm"); var forgotEmail = document.getElementById("forgotEmail");
+var forgotEmailError = document.getElementById("forgotEmailError"); var forgotSubtitle = document.getElementById("forgotSubtitle");
+var forgotNotice = document.getElementById("forgotNotice"); var resetCode = document.getElementById("resetCode");
+var resetCodeError = document.getElementById("resetCodeError"); var newPassword = document.getElementById("newPassword");
 var newPasswordError = document.getElementById("newPasswordError");
 var confirmNewPassword = document.getElementById("confirmNewPassword");
-var confirmNewPasswordError = document.getElementById("confirmNewPasswordError");
-var resetEmail = "";
+var confirmNewPasswordError = document.getElementById("confirmNewPasswordError"); var resetEmail = "";
 function resetForgotFlow() {
   forgotRequestForm.reset();
   forgotResetForm.reset();
@@ -206,31 +174,18 @@ function resetForgotFlow() {
 }
 function requestResetCode(emailAddress) {
   return fetch("/api/password-reset/request", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: emailAddress })
-  }).then(function (response) {
-    return response.json().then(function (body) {
-      if (!response.ok) {
-        throw new Error(body.message || "Could not send the reset code.");
-      }
-      return body;
-    });
-  });
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: emailAddress })
+  }).then(readJson("Could not send the reset code."));
 }
 forgotRequestForm.onsubmit = function (event) {
   event.preventDefault();
-  var emailText = forgotEmail.value.trim();
-  var emailMessage = validEmail(emailText);
+  var emailText = forgotEmail.value.trim(); var emailMessage = validEmail(emailText);
   setError(forgotEmail, emailMessage, forgotEmailError);
-  if (emailMessage != "") {
-    return;
-  }
+  if (emailMessage != "") { return; }
 
   var submitButton = forgotRequestForm.querySelector('button[type="submit"]');
   submitButton.disabled = true;
-  requestResetCode(emailText)
-    .then(function (body) {
+  requestResetCode(emailText) .then(function (body) {
       resetEmail = emailText;
       forgotNotice.textContent = body.message;
       forgotRequestForm.hidden = true;
@@ -246,8 +201,7 @@ forgotRequestForm.onsubmit = function (event) {
 document.getElementById("resendResetCode").onclick = function () {
   var resendButton = this;
   resendButton.disabled = true;
-  requestResetCode(resetEmail)
-    .then(function (body) {
+  requestResetCode(resetEmail) .then(function (body) {
       forgotNotice.textContent = body.message;
     })
     .catch(function (error) {
@@ -259,8 +213,7 @@ document.getElementById("resendResetCode").onclick = function () {
 };
 forgotResetForm.onsubmit = function (event) {
   event.preventDefault();
-  var codeText = resetCode.value.trim();
-  var valid = true;
+  var codeText = resetCode.value.trim(); var valid = true;
   if (!/^\d{6}$/.test(codeText)) {
     setError(resetCode, "Enter the six-digit code from your email.", resetCodeError);
     valid = false;
@@ -279,29 +232,13 @@ forgotResetForm.onsubmit = function (event) {
   } else {
     setError(confirmNewPassword, "", confirmNewPasswordError);
   }
-  if (!valid) {
-    return;
-  }
+  if (!valid) { return; }
 
   var submitButton = forgotResetForm.querySelector('button[type="submit"]');
   submitButton.disabled = true;
   fetch("/api/password-reset/confirm", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      email: resetEmail,
-      code: codeText,
-      new_password: newPassword.value
-    })
-  })
-    .then(function (response) {
-      return response.json().then(function (body) {
-        if (!response.ok) {
-          throw new Error(body.message || "Could not reset the password.");
-        }
-        return body;
-      });
-    })
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      email: resetEmail, code: codeText, new_password: newPassword.value }) }) .then(readJson("Could not reset the password."))
     .then(function (body) {
       showToast(body.message);
       resetForgotFlow();
@@ -328,8 +265,7 @@ newPassword.oninput = function () {
 confirmNewPassword.oninput = function () {
   setError(confirmNewPassword, "", confirmNewPasswordError);
 };
-var registerForm = document.getElementById("registerForm");
-var registerPassword = document.getElementById("registerPassword");
+var registerForm = document.getElementById("registerForm"); var registerPassword = document.getElementById("registerPassword");
 var confirmPassword = document.getElementById("confirmPassword");
 document.getElementById("toggleRegisterPassword").onclick = function () {
   var icon = this.querySelector("i");
@@ -339,21 +275,15 @@ document.getElementById("toggleRegisterPassword").onclick = function () {
   } else {
     registerPassword.type = "password";
     icon.className = "fa-solid fa-eye-slash";
-  }
-};
+  } };
 registerForm.onsubmit = function (event) {
   event.preventDefault();
-  var nameInput = document.getElementById("name");
-  var registerEmail = document.getElementById("registerEmail");
-  var phoneInput = document.getElementById("phone");
-  var nameError = document.getElementById("nameError");
-  var registerEmailError = document.getElementById("registerEmailError");
-  var phoneError = document.getElementById("phoneError");
+  var nameInput = document.getElementById("name"); var registerEmail = document.getElementById("registerEmail");
+  var phoneInput = document.getElementById("phone"); var nameError = document.getElementById("nameError");
+  var registerEmailError = document.getElementById("registerEmailError"); var phoneError = document.getElementById("phoneError");
   var registerPasswordError = document.getElementById("registerPasswordError");
-  var confirmPasswordError = document.getElementById("confirmPasswordError");
-  var valid = true;
-  var nameText = nameInput.value.trim();
-  var registerEmailText = registerEmail.value.trim();
+  var confirmPasswordError = document.getElementById("confirmPasswordError"); var valid = true;
+  var nameText = nameInput.value.trim(); var registerEmailText = registerEmail.value.trim();
   var phoneText = phoneInput.value.trim();
   if (nameText == "") {
     setError(nameInput, "Enter the organization name.", nameError);
@@ -369,8 +299,7 @@ registerForm.onsubmit = function (event) {
   if (phoneText == "") {
     setError(phoneInput, "Enter a phone number.", phoneError);
     valid = false;
-  } else if (phoneText.replace(/\D/g, "").length < 7 ||
-      phoneText.replace(/\D/g, "").length > 15 ||
+  } else if (phoneText.replace(/\D/g, "").length < 7 || phoneText.replace(/\D/g, "").length > 15 ||
       !/^[0-9+().\-\s]+$/.test(phoneText)) {
     setError(phoneInput, "Enter a valid phone number.", phoneError);
     valid = false;
@@ -395,30 +324,12 @@ registerForm.onsubmit = function (event) {
   } else {
     setError(confirmPassword, "", confirmPasswordError);
   }
-  if (!valid) {
-    return;
-  }
+  if (!valid) { return; }
   var role = accountType == "hospital" ? "Hospital_Staff" : "Bank_Staff";
   fetch("/api/register", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: nameText,
-      email: registerEmailText,
-      phone: phoneText,
-      password: registerPassword.value,
-      role: role
-    })
-  })
-    .then(function (response) {
-      return response.json().then(function (body) {
-        if (!response.ok) {
-          throw new Error(body.message || "Registration failed.");
-        }
-        return body;
-      });
-    })
-    .then(function (body) {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      name: nameText, email: registerEmailText, phone: phoneText, password: registerPassword.value, role: role }) })
+    .then(readJson("Registration failed.")) .then(function (body) {
       localStorage.setItem("bloodnet_email", registerEmailText);
       localStorage.setItem("bloodnet_type", accountType);
       showToast(body.message || "Account created and waiting for approval.");
@@ -434,16 +345,13 @@ registerForm.onsubmit = function (event) {
 var registerInputs = registerForm.querySelectorAll("input");
 for (var k = 0; k < registerInputs.length; k++) {
   registerInputs[k].oninput = function () {
-    var fieldGroup = this.parentElement.parentElement;
-    var errorText = fieldGroup.querySelector(".error");
+    var fieldGroup = this.parentElement.parentElement; var errorText = fieldGroup.querySelector(".error");
     this.parentElement.classList.remove("invalid");
     if (errorText != null) {
       errorText.textContent = "";
-    }
-  };
+    } };
 }
-var savedEmail = localStorage.getItem("bloodnet_email");
-var savedType = localStorage.getItem("bloodnet_type");
+var savedEmail = localStorage.getItem("bloodnet_email"); var savedType = localStorage.getItem("bloodnet_type");
 if (savedEmail != null) {
   email.value = savedEmail;
   remember.checked = true;
@@ -453,8 +361,7 @@ if (savedType != null) {
   var savedTab = document.querySelector('.tab[data-type="' + savedType + '"]');
   if (savedTab != null) {
     savedTab.click();
-  }
-}
+  } }
 
 if (window.location.hash == "#register-donation") {
   document.querySelector('.tab[data-type="donation"]').click();

@@ -1,16 +1,4 @@
-"""Shared setup for the project's tests.
-
-Every part's test file starts the same way:
-
-    from testkit import AppTestCase
-
-``AppTestCase`` boots the whole assembled project once and gives each test its
-own empty database, so a test never sees another test's rows.
-
-The settings below are assigned on the config module on purpose: config values
-are read when they are used, so a test can point the project at a throwaway
-database without reloading anything.
-"""
+"""Shared setup for the project's tests."""
 import atexit
 import os
 import tempfile
@@ -47,26 +35,16 @@ TEST_ADMIN_USERNAME = "test-admin"
 TEST_ADMIN_PASSWORD = "test-admin-password"
 TEST_PASSWORD = "test-password-8"
 
-
 class AppTestCase(unittest.TestCase):
     def setUp(self):
-        config.DATABASE_PATH = Path(
-            _temp_directory.name,
-            "{}.db".format(uuid.uuid4().hex),
-        )
+        config.DATABASE_PATH = Path(_temp_directory.name, "{}.db".format(uuid.uuid4().hex),)
         application.init_db()
         self.client = application.app.test_client()
         self.login_admin()
 
     def login_admin(self):
         self.client.post("/api/logout")
-        response = self.client.post(
-            "/api/login",
-            json={
-                "username": TEST_ADMIN_USERNAME,
-                "password": TEST_ADMIN_PASSWORD,
-            },
-        )
+        response = self.client.post("/api/login", json={"username": TEST_ADMIN_USERNAME, "password": TEST_ADMIN_PASSWORD,},)
         self.assertEqual(response.status_code, 200, response.get_json())
 
     def logout(self):
@@ -74,27 +52,15 @@ class AppTestCase(unittest.TestCase):
 
     def register_and_approve(self, email, name, role, phone):
         self.login_admin()
-        response = self.client.post(
-            "/api/register",
-            json={
-                "email": email,
-                "name": name,
-                "password": TEST_PASSWORD,
-                "phone": phone,
-                "role": role,
-            },
-        )
+        response = self.client.post("/api/register", json={"email": email, "name": name, "password": TEST_PASSWORD,
+                "phone": phone, "role": role,},)
         self.assertEqual(response.status_code, 201, response.get_json())
 
-        pending_users = self.client.get("/api/admin/dashboard").get_json()[
-            "pendingUsers"
-        ]
+        pending_users = self.client.get("/api/admin/dashboard").get_json()["pendingUsers"]
         user = next(user for user in pending_users if user["username"] == email)
         self.assertEqual(user["organization_name"], name)
         self.assertEqual(user["phone"], phone)
-        response = self.client.post(
-            "/api/admin/users/{}/approve".format(user["user_id"])
-        )
+        response = self.client.post("/api/admin/users/{}/approve".format(user["user_id"]))
         self.assertEqual(response.status_code, 200)
         return user
 

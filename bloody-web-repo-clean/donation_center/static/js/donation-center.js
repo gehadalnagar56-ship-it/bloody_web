@@ -1,23 +1,15 @@
 // Find the page elements used by the JavaScript below.
-var bloodCards = document.querySelectorAll(".inventory-item");
-var homeDonorTable = document.getElementById("homeDonors");
-var directoryDonorTable = document.getElementById("donorDirectory");
-var requestRows = document.getElementById("requestRows");
-var requestMessage = document.getElementById("requestMessage");
-var donorForm = document.getElementById("donorForm");
-var donorNameInput = document.getElementById("donorName");
-var donorPhoneInput = document.getElementById("donorPhone");
-var stockDialog = document.getElementById("stockDialog");
-var bloodTypeInput = document.getElementById("stockBloodType");
+var bloodCards = document.querySelectorAll(".inventory-item"); var homeDonorTable = document.getElementById("homeDonors");
+var directoryDonorTable = document.getElementById("donorDirectory"); var requestRows = document.getElementById("requestRows");
+var requestMessage = document.getElementById("requestMessage"); var donorForm = document.getElementById("donorForm");
+var donorNameInput = document.getElementById("donorName"); var donorPhoneInput = document.getElementById("donorPhone");
+var stockDialog = document.getElementById("stockDialog"); var bloodTypeInput = document.getElementById("stockBloodType");
 var unitsInput = document.getElementById("stockUnits");
 
 // Donor table helpers
 function findBloodCard(bloodType) {
   for (var i = 0; i < bloodCards.length; i++) {
-    if (bloodCards[i].getAttribute("data-blood-type") === bloodType) {
-      return bloodCards[i];
-    }
-  }
+    if (bloodCards[i].getAttribute("data-blood-type") === bloodType) { return bloodCards[i]; } }
 
   return null;
 }
@@ -30,23 +22,12 @@ function addDonorRow(table, donor, includeId) {
 
   var row = document.createElement("tr");
 
-  if (includeId) {
-    var idCell = document.createElement("td");
-    idCell.textContent = donor.id;
-    row.appendChild(idCell);
-  }
-
-  var nameCell = document.createElement("td");
-  nameCell.textContent = donor.name;
-  row.appendChild(nameCell);
-
-  var phoneCell = document.createElement("td");
-  phoneCell.textContent = donor.phone;
-  row.appendChild(phoneCell);
+  if (includeId) appendTextCell(row, donor.id);
+  appendTextCell(row, donor.name);
+  appendTextCell(row, donor.phone);
 
   if (includeId) {
-    var actionCell = document.createElement("td");
-    var removeButton = document.createElement("button");
+    var actionCell = document.createElement("td"); var removeButton = document.createElement("button");
     removeButton.className = "btn btn-outline-danger btn-sm";
     removeButton.type = "button";
     removeButton.setAttribute("data-remove-donor", "");
@@ -59,46 +40,29 @@ function addDonorRow(table, donor, includeId) {
   table.appendChild(row);
 }
 
-function showEmptyDonorTables() {
-  if (homeDonorTable.querySelectorAll("tr").length === 0) {
-    var homeEmptyRow = document.createElement("tr");
-    var homeEmptyCell = document.createElement("td");
-    homeEmptyCell.colSpan = 2;
-    homeEmptyCell.textContent = "No donors registered yet.";
-    homeEmptyRow.setAttribute("data-empty-state", "");
-    homeEmptyRow.appendChild(homeEmptyCell);
-    homeDonorTable.appendChild(homeEmptyRow);
-  }
+function addDonorEmptyRow(table, columns) {
+  if (table.querySelectorAll("tr").length !== 0) return;
+  var row = document.createElement("tr"); var cell = document.createElement("td");
+  cell.colSpan = columns;
+  cell.textContent = "No donors registered yet.";
+  row.setAttribute("data-empty-state", "");
+  row.appendChild(cell);
+  table.appendChild(row);
+}
 
-  if (directoryDonorTable.querySelectorAll("tr").length === 0) {
-    var directoryEmptyRow = document.createElement("tr");
-    var directoryEmptyCell = document.createElement("td");
-    directoryEmptyCell.colSpan = 4;
-    directoryEmptyCell.textContent = "No donors registered yet.";
-    directoryEmptyRow.setAttribute("data-empty-state", "");
-    directoryEmptyRow.appendChild(directoryEmptyCell);
-    directoryDonorTable.appendChild(directoryEmptyRow);
-  }
+function showEmptyDonorTables() {
+  addDonorEmptyRow(homeDonorTable, 2);
+  addDonorEmptyRow(directoryDonorTable, 4);
 }
 
 function loadSavedDonors() {
-  fetch("/api/donation-center/donors")
-    .then(function (response) {
-      return response.json().then(function (body) {
-        if (!response.ok) throw new Error(body.message || "Could not load donors.");
-        return body;
-      });
-    })
-    .then(function (body) {
+  fetch("/api/donation-center/donors") .then(readJson("Could not load donors.")) .then(function (body) {
       var donors = body.donors || [];
       homeDonorTable.innerHTML = "";
       directoryDonorTable.innerHTML = "";
       for (var i = 0; i < donors.length; i++) {
         var donor = {
-          id: donors[i].donor_id,
-          name: donors[i].donor_name,
-          phone: donors[i].phone || "Not set"
-        };
+          id: donors[i].donor_id, name: donors[i].donor_name, phone: donors[i].phone || "Not set" };
         addDonorRow(homeDonorTable, donor, false);
         addDonorRow(directoryDonorTable, donor, true);
       }
@@ -126,13 +90,11 @@ function updateSummary() {
     return;
   }
 
-  var totalUnits = 0;
-  var lowestType = "";
+  var totalUnits = 0; var lowestType = "";
   var lowestAmount = null;
 
   for (var i = 0; i < bloodCards.length; i++) {
-    var card = bloodCards[i];
-    var units = Number(card.querySelector("[data-units]").textContent);
+    var card = bloodCards[i]; var units = Number(card.querySelector("[data-units]").textContent);
     var warning = card.querySelector(".fa-triangle-exclamation");
 
     totalUnits = totalUnits + units;
@@ -150,9 +112,7 @@ function updateSummary() {
       warning.hidden = true;
     }
 
-    var inventoryRow = document.querySelector(
-      '.inventory-row[data-blood-type="' + card.getAttribute("data-blood-type") + '"]'
-    );
+    var inventoryRow = document.querySelector( '.inventory-row[data-blood-type="' + card.getAttribute("data-blood-type") + '"]' );
     if (inventoryRow) {
       inventoryRow.querySelector("[data-units]").textContent = units;
       var status = inventoryRow.querySelector("[data-status]");
@@ -163,9 +123,7 @@ function updateSummary() {
       } else {
         status.className = "badge bg-success";
         status.textContent = "Available";
-      }
-    }
-  }
+      } } }
 
   document.getElementById("totalUnits").textContent = totalUnits;
   document.getElementById("inventoryTotal").textContent = totalUnits;
@@ -177,8 +135,7 @@ function updateSummary() {
     var lowestStock = lowestType + " (" + lowestAmount + " units)";
     document.getElementById("lowStockSummary").textContent = lowestStock;
     document.getElementById("inventoryLow").textContent = lowestStock;
-  }
-}
+  } }
 
 // Build and display the hospital requests table.
 function renderRequests(requests) {
@@ -186,8 +143,7 @@ function renderRequests(requests) {
   var pendingCount = 0;
 
   for (var i = 0; i < requests.length; i++) {
-    var request = requests[i];
-    var row = document.createElement("tr");
+    var request = requests[i]; var row = document.createElement("tr");
     var hospitalCell = document.createElement("td");
     hospitalCell.className = "request-hospital-cell";
     var hospitalName = document.createElement("strong");
@@ -202,10 +158,9 @@ function renderRequests(requests) {
     }
 
     row.appendChild(hospitalCell);
-    appendRequestCell(row, request.contactPhone || "Not provided");
+    appendTextCell(row, request.contactPhone || "Not provided");
 
-    var bloodTypeCell = document.createElement("td");
-    var bloodType = document.createElement("span");
+    var bloodTypeCell = document.createElement("td"); var bloodType = document.createElement("span");
     bloodType.className = "request-blood-type";
     bloodType.textContent = request.bloodType;
     bloodTypeCell.appendChild(bloodType);
@@ -216,17 +171,15 @@ function renderRequests(requests) {
     unitsCell.textContent = request.units;
     row.appendChild(unitsCell);
 
-    var urgencyCell = document.createElement("td");
-    var urgency = document.createElement("span");
+    var urgencyCell = document.createElement("td"); var urgency = document.createElement("span");
     urgency.className = "request-urgency request-urgency-" + request.urgency;
     urgency.textContent = request.urgency;
     urgencyCell.appendChild(urgency);
     row.appendChild(urgencyCell);
 
-    appendRequestCell(row, formatRequestDate(request.createdAt));
+    appendTextCell(row, formatRequestDate(request.createdAt));
 
-    var statusCell = document.createElement("td");
-    var status = document.createElement("span");
+    var statusCell = document.createElement("td"); var status = document.createElement("span");
     status.className = "request-status-badge status-" + request.status;
     status.textContent = request.status;
     statusCell.appendChild(status);
@@ -245,8 +198,7 @@ function renderRequests(requests) {
   }
 
   if (requests.length === 0) {
-    var emptyRow = document.createElement("tr");
-    var emptyCell = document.createElement("td");
+    var emptyRow = document.createElement("tr"); var emptyCell = document.createElement("td");
     emptyCell.colSpan = 8;
     emptyCell.className = "request-empty-cell";
     var emptyState = document.createElement("div");
@@ -273,8 +225,8 @@ function formatRequestDate(value) {
   return isNaN(date.getTime()) ? "-" : date.toLocaleString();
 }
 
-// Create the cells and action buttons used in request rows.
-function appendRequestCell(row, value) {
+// Create text cells and request action buttons.
+function appendTextCell(row, value) {
   var cell = document.createElement("td");
   cell.textContent = value;
   row.appendChild(cell);
@@ -282,9 +234,7 @@ function appendRequestCell(row, value) {
 
 function createRequestAction(label, status, requestId) {
   var button = document.createElement("button");
-  button.className = status === "Approved"
-    ? "btn btn-success btn-sm me-1"
-    : "btn btn-outline-danger btn-sm";
+  button.className = status === "Approved" ? "btn btn-success btn-sm me-1" : "btn btn-outline-danger btn-sm";
   button.type = "button";
   button.setAttribute("data-request-action", status);
   button.setAttribute("data-request-id", requestId);
@@ -293,32 +243,14 @@ function createRequestAction(label, status, requestId) {
 }
 
 function loadRequests() {
-  fetch("/api/donation-center/requests")
-    .then(function (response) {
-      return response.json().then(function (body) {
-        if (!response.ok) throw new Error(body.message || "Could not load requests.");
-        return body;
-      });
-    })
-    .then(function (body) {
+  fetch("/api/donation-center/requests") .then(readJson("Could not load requests.")) .then(function (body) {
       var requests = (body.requests || []).map(function (request) {
         var status = {
-          Pending: "pending",
-          Approved: "accepted",
-          Fulfilled: "completed",
-          Cancelled: "rejected"
-        }[request.status] || "unknown";
+          Pending: "pending", Approved: "accepted", Fulfilled: "completed", Cancelled: "rejected" }[request.status] || "unknown";
         return {
-          id: String(request.request_id),
-          hospitalName: request.hospital_name,
-          contactPhone: request.contact_phone || "",
-          bloodType: request.type_name,
-          units: request.quantity,
-          urgency: request.urgency || "routine",
-          notes: request.notes || "",
-          status: status,
-          createdAt: request.request_date
-        };
+          id: String(request.request_id), hospitalName: request.hospital_name, contactPhone: request.contact_phone || "",
+          bloodType: request.type_name, units: request.quantity, urgency: request.urgency || "routine", notes: request.notes || "",
+          status: status, createdAt: request.request_date };
       });
       renderRequests(requests);
       requestMessage.textContent = "";
@@ -371,25 +303,14 @@ document.getElementById("heroViewInventory").onclick = function () {
 // Remove a donor when its Remove button is clicked.
 directoryDonorTable.addEventListener("click", function (event) {
   var removeButton = event.target.closest("[data-remove-donor]");
-  if (!removeButton) {
-    return;
-  }
+  if (!removeButton) { return; }
 
-  if (!window.confirm("Remove this donor?")) {
-    return;
-  }
+  if (!window.confirm("Remove this donor?")) { return; }
 
-  var row = removeButton.closest("tr");
-  var donorId = row.getAttribute("data-donor-id");
+  var row = removeButton.closest("tr"); var donorId = row.getAttribute("data-donor-id");
   removeButton.disabled = true;
 
-  fetch("/api/donation-center/donors/" + encodeURIComponent(donorId), { method: "DELETE" })
-    .then(function (response) {
-      return response.json().then(function (body) {
-        if (!response.ok) throw new Error(body.message || "Could not remove donor.");
-        return body;
-      });
-    })
+  fetch("/api/donation-center/donors/" + encodeURIComponent(donorId), { method: "DELETE" }) .then(readJson("Could not remove donor."))
     .then(function () {
       loadSavedDonors();
       showMessage("Donor removed.", false);
@@ -406,27 +327,13 @@ document.getElementById("refreshRequests").onclick = loadRequests;
 
 requestRows.addEventListener("click", function (event) {
   var actionButton = event.target.closest("[data-request-action]");
-  if (!actionButton) {
-    return;
-  }
+  if (!actionButton) { return; }
 
-  var requestId = actionButton.getAttribute("data-request-id");
-  var status = actionButton.getAttribute("data-request-action");
+  var requestId = actionButton.getAttribute("data-request-id"); var status = actionButton.getAttribute("data-request-action");
   actionButton.disabled = true;
 
-  fetch("/api/donation-center/requests/" + encodeURIComponent(requestId) + "/" +
-    (status === "Approved" ? "approve" : "cancel"), {
-    method: "POST"
-  })
-    .then(function (response) {
-      return response.json().then(function (body) {
-        if (!response.ok) {
-          throw new Error(body.message || "Could not update the request.");
-        }
-        return body;
-      });
-    })
-    .then(function () {
+  fetch("/api/donation-center/requests/" + encodeURIComponent(requestId) + "/" + (status === "Approved" ? "approve" : "cancel"), {
+    method: "POST" }) .then(readJson("Could not update the request.")) .then(function () {
       loadRequests();
       if (status === "Approved") {
         window.refreshBankStock();
@@ -443,8 +350,7 @@ requestRows.addEventListener("click", function (event) {
 donorForm.onsubmit = function (event) {
   event.preventDefault();
 
-  var donorName = donorNameInput.value.trim();
-  var donorPhone = donorPhoneInput.value.trim();
+  var donorName = donorNameInput.value.trim(); var donorPhone = donorPhoneInput.value.trim();
 
   if (donorName === "") {
     donorNameInput.reportValidity();
@@ -452,20 +358,8 @@ donorForm.onsubmit = function (event) {
   }
 
   fetch("/api/donation-center/donors", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: donorName,
-      phone: donorPhone
-    })
-  })
-    .then(function (response) {
-      return response.json().then(function (body) {
-        if (!response.ok) throw new Error(body.message || "Could not save donor.");
-        return body;
-      });
-    })
-    .then(function () {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      name: donorName, phone: donorPhone }) }) .then(readJson("Could not save donor.")) .then(function () {
       loadSavedDonors();
       donorForm.reset();
       showMessage("Donor added.", false);
@@ -490,26 +384,12 @@ document.getElementById("closeStockDialog").onclick = function () {
 document.getElementById("stockForm").onsubmit = function (event) {
   event.preventDefault();
 
-  if (!unitsInput.reportValidity()) {
-    return;
-  }
+  if (!unitsInput.reportValidity()) { return; }
 
   var selectedCard = findBloodCard(bloodTypeInput.value);
   fetch("/api/donation-center/stock", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      bloodType: bloodTypeInput.value,
-      quantity: unitsInput.value
-    })
-  })
-    .then(function (response) {
-      return response.json().then(function (body) {
-        if (!response.ok) throw new Error(body.message || "Could not save stock.");
-        return body;
-      });
-    })
-    .then(function () {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      bloodType: bloodTypeInput.value, quantity: unitsInput.value }) }) .then(readJson("Could not save stock.")) .then(function () {
       selectedCard.querySelector("[data-units]").textContent = unitsInput.value;
       updateSummary();
       stockDialog.close();

@@ -4,6 +4,11 @@ A blood donation network built with Flask, SQLite/PostgreSQL, HTML, CSS and
 JavaScript. The project is split into five folders, one per teammate. Put the
 five folders together and you have the whole project, exactly as it runs today.
 
+## النسخة المختصرة
+
+اتضغط تنسيق الكود واتجمع الكود المتكرر، من غير ما تتشال أي صفحة أو ميزة.
+ملفات قاعدة البيانات والبيانات الأصلية زي ما هي. تفاصيل العد والاختبار في `SLIM-NOTES.md`.
+
 ## باختصار
 
 المشروع متقسّم خمس فولدرات، كل واحد لصاحبه:
@@ -55,7 +60,7 @@ change them only when the whole team agrees:
 | `app.py` | creates the Flask app, registers the five blueprints, serves `/vendor/*` and `/images/*`, runs `init_db()` at startup |
 | `config.py` | the settings every part reads: database path, secret key, admin accounts, SMTP, session lifetime |
 | `static/vendor/` | Bootstrap and Font Awesome, used by the admin, hospital and donation centre pages |
-| `static/images/` | the two brand photos used by those pages |
+| `public/images/` | the two brand photos used by those pages |
 | `testkit.py` | the shared test setup, so each part's tests get a fresh empty database |
 | `tests/test_whole_project.py` | the merge check: every page with its assets, and one request from a hospital to a donation centre approving it |
 

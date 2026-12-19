@@ -1,28 +1,33 @@
 (function () {
   "use strict";
 
+  function readJson(fallbackMessage) {
+    return function (response) {
+      return response.json().then(function (body) {
+        if (!response.ok) throw new Error(body.message || fallbackMessage);
+        return body;
+      });
+    };
+  }
+
+
   var profile = { name: "Hospital", city: "Not set", address: "Not set", phone: "" };
 
-  var form = document.getElementById("bloodRequestForm");
-  var bloodType = document.getElementById("bloodType");
-  var units = document.getElementById("requestUnits");
-  var urgency = document.getElementById("requestUrgency");
-  var phone = document.getElementById("contactPhone");
-  var notes = document.getElementById("requestNotes");
+  var form = document.getElementById("bloodRequestForm"); var bloodType = document.getElementById("bloodType");
+  var units = document.getElementById("requestUnits"); var urgency = document.getElementById("requestUrgency");
+  var phone = document.getElementById("contactPhone"); var notes = document.getElementById("requestNotes");
   var requestMessage = document.getElementById("requestMessage");
 
   function showTab(tabId) {
     var tab = document.getElementById(tabId);
     if (tab) {
       bootstrap.Tab.getOrCreateInstance(tab).show();
-    }
-  }
+    } }
 
   function showToast(message, isError) {
     var toast = document.getElementById("toast");
     toast.textContent = message;
-    toast.className = "toast-message alert shadow show " +
-      (isError ? "alert-danger" : "alert-success");
+    toast.className = "toast-message alert shadow show " + (isError ? "alert-danger" : "alert-success");
     window.setTimeout(function () {
       toast.classList.remove("show");
     }, 2600);
@@ -36,14 +41,10 @@
 
   function formatDate(value) {
     var date = new Date(value);
-    return isNaN(date.getTime())
-      ? "-"
-      : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-  }
+    return isNaN(date.getTime()) ? "-" : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); }
 
   function statusBadge(status) {
-    return '<span class="request-status-badge status-' + escapeText(status) + '">' +
-      escapeText(status) + "</span>";
+    return '<span class="request-status-badge status-' + escapeText(status) + '">' + escapeText(status) + "</span>";
   }
 
   function normalizeRequestStatus(status) {
@@ -54,40 +55,20 @@
   }
 
   function renderTables() {
-    fetch("/api/hospital/requests")
-      .then(function (response) {
-        return response.json().then(function (body) {
-          if (!response.ok) throw new Error(body.message || "Could not load requests.");
-          return body;
-        });
-      })
-      .then(function (data) {
+    fetch("/api/hospital/requests") .then(readJson("Could not load requests.")) .then(function (data) {
         var requests = (data.requests || []).map(function (request) {
           return {
-            id: request.request_id,
-            hospitalName: request.hospital_name,
-            bloodType: request.type_name,
-            units: request.quantity,
-            urgency: request.urgency || "routine",
-            status: normalizeRequestStatus(request.status),
-            createdAt: request.request_date
-          };
-        }).sort(function (a, b) {
-          return new Date(b.createdAt) - new Date(a.createdAt);
-        });
-    var pending = requests.filter(function (request) {
-      return normalizeRequestStatus(request.status) === "Pending";
-    }).length;
-    var accepted = requests.filter(function (request) {
-      return normalizeRequestStatus(request.status) === "Approved";
-    }).length;
+            id: request.request_id, hospitalName: request.hospital_name, bloodType: request.type_name, units: request.quantity,
+            urgency: request.urgency || "routine", status: normalizeRequestStatus(request.status), createdAt: request.request_date };
+        }).sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
+    var pending = requests.filter(function (request) { return normalizeRequestStatus(request.status) === "Pending"; }).length;
+    var accepted = requests.filter(function (request) { return normalizeRequestStatus(request.status) === "Approved"; }).length;
 
     document.getElementById("allRequestCount").textContent = requests.length;
     document.getElementById("pendingRequestCount").textContent = pending;
     document.getElementById("acceptedRequestCount").textContent = accepted;
 
-    var recentBody = document.getElementById("recentRequestRows");
-    var requestBody = document.getElementById("requestRows");
+    var recentBody = document.getElementById("recentRequestRows"); var requestBody = document.getElementById("requestRows");
     if (requests.length === 0) {
       recentBody.innerHTML = '<tr><td colspan="5" class="text-center text-secondary py-4">No requests yet.</td></tr>';
       requestBody.innerHTML = '<tr><td colspan="6" class="text-center text-secondary py-4">No requests yet.</td></tr>';
@@ -95,14 +76,10 @@
     }
 
     recentBody.innerHTML = requests.slice(0, 5).map(function (request) {
-      return "<tr>" +
-        "<td><strong>" + escapeText(request.bloodType) + "</strong></td>" +
+      return "<tr>" + "<td><strong>" + escapeText(request.bloodType) + "</strong></td>" +
         "<td>" + escapeText(request.units) + "</td>" +
-        '<td class="request-urgency request-urgency-' + escapeText(request.urgency) + '">' +
-        escapeText(request.urgency) + "</td>" +
-        "<td>" + formatDate(request.createdAt) + "</td>" +
-        "<td>" + statusBadge(request.status) + "</td></tr>";
-    }).join("");
+        '<td class="request-urgency request-urgency-' + escapeText(request.urgency) + '">' + escapeText(request.urgency) + "</td>" +
+        "<td>" + formatDate(request.createdAt) + "</td>" + "<td>" + statusBadge(request.status) + "</td></tr>"; }).join("");
 
     requestBody.innerHTML = requests.map(function (request) {
       var action = "-";
@@ -110,20 +87,13 @@
         action = '<button class="btn btn-outline-danger btn-sm" type="button" data-cancel-request="' +
           escapeText(request.id) + '">Cancel</button>';
       }
-      return "<tr>" +
-        "<td><strong>" + escapeText(request.bloodType) + "</strong></td>" +
+      return "<tr>" + "<td><strong>" + escapeText(request.bloodType) + "</strong></td>" +
         "<td>" + escapeText(request.units) + "</td>" +
-        '<td class="request-urgency request-urgency-' + escapeText(request.urgency) + '">' +
-        escapeText(request.urgency) + "</td>" +
-        "<td>" + formatDate(request.createdAt) + "</td>" +
-        "<td>" + statusBadge(request.status) + "</td>" +
-        "<td>" + action + "</td></tr>";
-    }).join("");
-    var approvedCount = requests.filter(function (request) {
-      return normalizeRequestStatus(request.status) === "Approved";
-    }).length;
-    if (window.lastApprovedRequestCount !== undefined &&
-        approvedCount > window.lastApprovedRequestCount) {
+        '<td class="request-urgency request-urgency-' + escapeText(request.urgency) + '">' + escapeText(request.urgency) + "</td>" +
+        "<td>" + formatDate(request.createdAt) + "</td>" + "<td>" + statusBadge(request.status) + "</td>" +
+        "<td>" + action + "</td></tr>"; }).join("");
+    var approvedCount = requests.filter(function (request) { return normalizeRequestStatus(request.status) === "Approved"; }).length;
+    if (window.lastApprovedRequestCount !== undefined && approvedCount > window.lastApprovedRequestCount) {
       showToast("Your blood request was approved.");
     }
     window.lastApprovedRequestCount = approvedCount;
@@ -138,23 +108,14 @@
       element.textContent = profile.name;
     });
     document.getElementById("hospitalName").value = profile.name;
-    document.getElementById("hospitalCity").value =
-      profile.city === "Not set" ? "" : profile.city;
-    document.getElementById("hospitalAddress").value =
-      profile.address === "Not set" ? "" : profile.address;
+    document.getElementById("hospitalCity").value = profile.city === "Not set" ? "" : profile.city;
+    document.getElementById("hospitalAddress").value = profile.address === "Not set" ? "" : profile.address;
     document.getElementById("hospitalPhone").value = profile.phone;
     phone.value = profile.phone;
   }
 
   function loadProfile() {
-    fetch("/api/hospital/profile")
-      .then(function (response) {
-        return response.json().then(function (body) {
-          if (!response.ok) throw new Error(body.message || "Could not load profile.");
-          return body;
-        });
-      })
-      .then(function (body) {
+    fetch("/api/hospital/profile") .then(readJson("Could not load profile.")) .then(function (body) {
         profile.name = body.profile.name;
         profile.city = body.profile.city || "Not set";
         profile.address = body.profile.address || "Not set";
@@ -169,8 +130,7 @@
   form.addEventListener("submit", function (event) {
     event.preventDefault();
 
-    var bloodTypeValue = bloodType.value;
-    var unitsValue = Number(units.value);
+    var bloodTypeValue = bloodType.value; var unitsValue = Number(units.value);
     if (!bloodTypeValue || !Number.isInteger(unitsValue) || unitsValue < 1 || unitsValue > 999) {
       requestMessage.textContent = "Select a blood type and enter 1 to 999 units.";
       requestMessage.className = "form-message error";
@@ -178,25 +138,9 @@
     }
 
     fetch("/api/hospital/requests", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        bloodType: bloodTypeValue,
-        quantity: unitsValue,
-        urgency: urgency.value,
-        contactPhone: phone.value.trim(),
-        notes: notes.value.trim()
-      })
-    })
-      .then(function (response) {
-        return response.json().then(function (body) {
-          if (!response.ok) {
-            throw new Error(body.message || "Could not send the request.");
-          }
-          return body;
-        });
-      })
-      .then(function () {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        bloodType: bloodTypeValue, quantity: unitsValue, urgency: urgency.value, contactPhone: phone.value.trim(),
+        notes: notes.value.trim() }) }) .then(readJson("Could not send the request.")) .then(function () {
         form.reset();
         urgency.value = "routine";
         phone.value = profile.phone;
@@ -213,23 +157,10 @@
 
   document.getElementById("requestRows").addEventListener("click", function (event) {
     var button = event.target.closest("[data-cancel-request]");
-    if (!button) {
-      return;
-    }
+    if (!button) { return; }
     button.disabled = true;
-    fetch("/api/hospital/requests/" +
-      encodeURIComponent(button.getAttribute("data-cancel-request")) + "/cancel", {
-      method: "POST"
-    })
-      .then(function (response) {
-        return response.json().then(function (body) {
-          if (!response.ok) {
-            throw new Error(body.message || "Could not cancel the request.");
-          }
-          return body;
-        });
-      })
-      .then(function () {
+    fetch("/api/hospital/requests/" + encodeURIComponent(button.getAttribute("data-cancel-request")) + "/cancel", {
+      method: "POST" }) .then(readJson("Could not cancel the request.")) .then(function () {
         renderTables();
         showToast("Request cancelled.");
       })
@@ -242,8 +173,7 @@
 
   document.getElementById("hospitalProfileForm").addEventListener("submit", function (event) {
     event.preventDefault();
-    var name = document.getElementById("hospitalName").value.trim();
-    var city = document.getElementById("hospitalCity").value.trim();
+    var name = document.getElementById("hospitalName").value.trim(); var city = document.getElementById("hospitalCity").value.trim();
     var address = document.getElementById("hospitalAddress").value.trim();
     var profilePhone = document.getElementById("hospitalPhone").value.trim();
     if (!name || !city) {
@@ -256,22 +186,9 @@
     profile.address = address || "Not set";
     profile.phone = phone.value.trim();
     fetch("/api/hospital/profile", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: profile.name,
-        city: profile.city,
-        address: profile.address,
-        phone: profilePhone
-      })
-    })
-      .then(function (response) {
-        return response.json().then(function (body) {
-          if (!response.ok) throw new Error(body.message || "Could not save profile.");
-          return body;
-        });
-      })
-      .then(function () {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        name: profile.name, city: profile.city, address: profile.address, phone: profilePhone }) })
+      .then(readJson("Could not save profile.")) .then(function () {
         profile.phone = profilePhone;
         renderProfile();
         document.getElementById("profileMessage").textContent = "Changes saved.";
@@ -298,8 +215,7 @@
 
   document.getElementById("logoutLink").addEventListener("click", function (event) {
     event.preventDefault();
-    fetch("/api/logout", { method: "POST" })
-      .finally(function () {
+    fetch("/api/logout", { method: "POST" }) .finally(function () {
         window.location.href = "/";
       });
   });

@@ -1,17 +1,4 @@
-"""Bloody Web - the composition root.
-
-This file is the only place where the five parts meet. It creates the Flask
-application, hands each part its blueprint, serves the shared brand assets and
-turns an empty database into a usable one.
-
-The parts themselves live in:
-
-    login/            accounts, sessions and the public landing page
-    admin/            the System_Admin console
-    hospital/         the hospital desk
-    donation_center/  the donation centre desk
-    data/             database schema, seed data, migrations, connection layer
-"""
+"""Bloody Web - the composition root."""
 import secrets
 from datetime import timedelta
 
@@ -30,23 +17,15 @@ STATIC_DIR = config.BASE_DIR / "static"
 PUBLIC_DIR = config.BASE_DIR / "public"
 
 # Old links from the single-folder version of the project keep working.
-PAGE_ALIASES = {
-    "index.html": "/",
-    "admin.html": "/admin",
-    "hospital.html": "/hospital",
-    "donation-center.html": "/donation-center",
-}
-
+PAGE_ALIASES = {"index.html": "/", "admin.html": "/admin", "hospital.html": "/hospital",
+    "donation-center.html": "/donation-center",}
 
 def create_app():
     app = Flask(__name__, static_folder=None)
     app.secret_key = config.SECRET_KEY or secrets.token_hex(32)
-    app.config.update(
-        SESSION_COOKIE_HTTPONLY=True,
-        SESSION_COOKIE_SAMESITE="Lax",
+    app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=config.IS_PRODUCTION,
-        PERMANENT_SESSION_LIFETIME=timedelta(hours=config.SESSION_LIFETIME_HOURS),
-    )
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=config.SESSION_LIFETIME_HOURS),)
 
     # The five parts. Order does not matter: each part owns its own URLs.
     app.register_blueprint(login_bp)
@@ -86,15 +65,9 @@ def create_app():
 
     return app
 
-
 app = create_app()
-
 
 if __name__ == "__main__":
     import os
 
-    app.run(
-        host=os.environ.get("HOST", "127.0.0.1"),
-        port=int(os.environ.get("PORT", "5000")),
-        debug=False,
-    )
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "5000")), debug=False,)

@@ -7,8 +7,8 @@ page uses these files.
 | --- | --- |
 | `vendor/bootstrap.min.css`, `vendor/bootstrap.bundle.min.js` | the admin, hospital and donation centre pages |
 | `vendor/fontawesome/` | every page (icons) |
-| `images/WhatsApp Image 2026-11-23 ... .jpeg` | the landing page background (`login/static/css/style.css`) |
-| `images/WhatsApp Image 2026-12-02 ... (2).jpeg` | the hospital and donation centre hero images |
+| `../public/images/WhatsApp Image 2026-11-23 ... .jpeg` | the landing page background (`login/static/css/style.css`) |
+| `../public/images/WhatsApp Image 2026-12-02 ... (2).jpeg` | the hospital and donation centre hero images |
 
 They are served at `/vendor/...` and `/images/...` by `app.py`, which keeps the
 URLs the pages already use.

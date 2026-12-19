@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+instance/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite3
+.env
+.env.*
+.vercel/
