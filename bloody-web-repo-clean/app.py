@@ -27,6 +27,7 @@ from hospital import bp as hospital_bp
 from login import bp as login_bp
 
 STATIC_DIR = config.BASE_DIR / "static"
+PUBLIC_DIR = config.BASE_DIR / "public"
 
 # Old links from the single-folder version of the project keep working.
 PAGE_ALIASES = {
@@ -71,7 +72,7 @@ def create_app():
 
     @app.get("/images/<path:filename>")
     def image_files(filename):
-        return send_from_directory(STATIC_DIR / "images", filename)
+        return send_from_directory(PUBLIC_DIR / "images", filename)
 
     @app.get("/html/<path:filename>")
     def html_pages(filename):
